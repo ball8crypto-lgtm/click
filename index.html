@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>$CLICK - Click to Win</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: white;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Courier New', monospace;
+            cursor: none;
+        }
+
+        #cursor {
+            position: fixed;
+            width: 48px;
+            height: 48px;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+        }
+
+        #content {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            position: relative;
+        }
+
+        h1 {
+            font-size: 72px;
+            color: black;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        #clickText {
+            font-size: 48px;
+            color: black;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        #clickButton {
+            margin-top: 40px;
+            padding: 30px 60px;
+            font-size: 36px;
+            font-weight: bold;
+            background: black;
+            color: white;
+            border: 4px solid black;
+            cursor: none;
+            position: relative;
+            transition: all 0.2s;
+            font-family: 'Courier New', monospace;
+        }
+
+        #clickButton:hover {
+            background: #333;
+            transform: scale(1.05);
+        }
+
+        #clickButton:active {
+            transform: scale(0.95);
+        }
+
+        #clickCount {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            font-size: 24px;
+            color: black;
+        }
+
+        .click-mark {
+            position: fixed;
+            font-size: 36px;
+            color: red;
+            font-weight: bold;
+            pointer-events: none;
+            animation: fadeOut 1s ease-out forwards;
+        }
+
+        @keyframes fadeOut {
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(1.5); }
+        }
+
+        #jackpot {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 10000;
+        }
+
+        #jackpot.show {
+            display: flex;
+        }
+
+        #jackpot h2 {
+            color: #FFD700;
+            font-size: 64px;
+            margin-bottom: 30px;
+            animation: glow 1s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 0 20px #FFD700; }
+            50% { text-shadow: 0 0 40px #FFD700, 0 0 60px #FFD700; }
+        }
+
+        #privateKey {
+            background: white;
+            color: black;
+            padding: 20px 40px;
+            font-size: 24px;
+            border-radius: 10px;
+            word-break: break-all;
+            max-width: 80%;
+            text-align: center;
+        }
+
+        #stats {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            font-size: 16px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div id="cursor">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 3L10.07 19.97L12.58 12.58L19.97 10.07L3 3Z" fill="black" stroke="black" stroke-width="1"/>
+        </svg>
+    </div>
+
+    <div id="content">
+        <h1>$CLICK</h1>
+        <div id="clickText">CLICK HERE</div>
+        <button id="clickButton">CLICK ME</button>
+    </div>
+
+    <div id="clickCount">Clicks: <span id="count">0</span></div>
+    
+    <div id="stats">
+        <div>Odds: 1 in 10,000</div>
+        <div>Prize: 100% Creator Fees 🎰</div>
+    </div>
+
+    <div id="jackpot">
+        <h2>🎉 JACKPOT WINNER! 🎉</h2>
+        <p style="color: white; font-size: 24px; margin-bottom: 20px;">You've won access to the dev wallet!</p>
+        <div id="privateKey"></div>
+    </div>
+
+    <script>
+        const cursor = document.getElementById('cursor');
+        const countDisplay = document.getElementById('count');
+        const jackpotScreen = document.getElementById('jackpot');
+        const privateKeyDisplay = document.getElementById('privateKey');
+        
+        let clickCount = 0;
+        const JACKPOT_ODDS = 10000; // 1 in 10,000 chance
+        
+        // Demo private key (DO NOT use real keys!)
+        const demoPrivateKey = '0x' + Array.from({length: 64}, () => 
+            Math.floor(Math.random() * 16).toString(16)
+        ).join('');
+
+        // Track cursor position
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+        });
+
+        // Handle clicks on button only
+        const clickButton = document.getElementById('clickButton');
+        
+        clickButton.addEventListener('click', (e) => {
+            clickCount++;
+            countDisplay.textContent = clickCount;
+
+            // Get button position for X mark
+            const rect = clickButton.getBoundingClientRect();
+            const x = rect.left + rect.width / 2 + (Math.random() - 0.5) * rect.width * 0.8;
+            const y = rect.top + rect.height / 2 + (Math.random() - 0.5) * rect.height * 0.8;
+
+            // Create red X at button position
+            const mark = document.createElement('div');
+            mark.className = 'click-mark';
+            mark.textContent = '✗';
+            mark.style.left = x + 'px';
+            mark.style.top = y + 'px';
+            document.body.appendChild(mark);
+
+            // Remove mark after animation
+            setTimeout(() => {
+                mark.remove();
+            }, 1000);
+
+            // Check for jackpot (1 in JACKPOT_ODDS chance)
+            if (Math.random() < 1 / JACKPOT_ODDS) {
+                setTimeout(() => {
+                    showJackpot();
+                }, 500);
+            }
+        });
+
+        function showJackpot() {
+            privateKeyDisplay.textContent = demoPrivateKey;
+            jackpotScreen.classList.add('show');
+            
+            // Play celebration
+            confetti();
+        }
+
+        function confetti() {
+            // Simple confetti effect
+            for (let i = 0; i < 100; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.style.position = 'fixed';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.top = '-10px';
+                    confetti.style.fontSize = '30px';
+                    confetti.textContent = ['🎉', '💰', '🎊', '⭐'][Math.floor(Math.random() * 4)];
+                    confetti.style.pointerEvents = 'none';
+                    confetti.style.zIndex = '9998';
+                    document.body.appendChild(confetti);
+                    
+                    const duration = 3000 + Math.random() * 2000;
+                    const animate = () => {
+                        let top = parseFloat(confetti.style.top);
+                        confetti.style.top = (top + 5) + 'px';
+                        confetti.style.transform = `rotate(${top * 2}deg)`;
+                        
+                        if (top < window.innerHeight) {
+                            requestAnimationFrame(animate);
+                        } else {
+                            confetti.remove();
+                        }
+                    };
+                    animate();
+                }, i * 30);
+            }
+        }
+
+        // Initialize cursor position
+        cursor.style.left = window.innerWidth / 2 + 'px';
+        cursor.style.top = window.innerHeight / 2 + 'px';
+    </script>
+</body>
+</html>
